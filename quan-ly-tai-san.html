@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Tài sản</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap"
+    rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --paper: #EDF1EE;
+      --surface: #FFFFFF;
+      --line: #D8E0DC;
+      --ink: #17221D;
+      --muted: #5C6B64;
+      --primary: #2F5D50;
+      --primary-dark: #213F37;
+      --accent: #C4783C;
+      --danger: #B3413A;
+      --warn: #B98A2E;
+      --ok: #2F5D50;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(23, 34, 29, .06), 0 4px 16px rgba(23, 34, 29, .05);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    .display {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* ---------- Tag chip (signature element) ---------- */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: .02em;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 3px 9px 3px 14px;
+      position: relative;
+      color: var(--primary-dark);
+    }
+
+    .tag::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--paper);
+      border: 1px solid var(--line);
+    }
+
+    .tag.accent {
+      color: var(--accent);
+    }
+
+    .tag.ghost {
+      background: transparent;
+    }
+
+    /* ---------- Layout ---------- */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(47, 93, 80, .10), transparent 40%),
+        radial-gradient(circle at 82% 78%, rgba(196, 120, 60, .10), transparent 40%),
+        var(--paper);
+      padding: 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 40px 32px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .login-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 15px;
+      margin: 0 auto 20px;
+    }
+
+    .login-card h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+    }
+
+    .login-card p {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 28px;
+      line-height: 1.5;
+    }
+
+    .gbtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .gbtn:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(47, 93, 80, .12);
+    }
+
+    .login-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .err-box {
+      background: #FBEBE9;
+      border: 1px solid #E7B7B1;
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 16px;
+      text-align: left;
+    }
+
+    #app {
+      display: none;
+      min-height: 100vh;
+      grid-template-columns: 224px 1fr;
+    }
+
+    #app.on {
+      display: grid;
+    }
+
+    #sidebar {
+      background: var(--primary-dark);
+      color: #EAF0EC;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px 18px;
+    }
+
+    .brand .mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 12px;
+      color: #241207;
+    }
+
+    .brand span {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+
+    .nav-group-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #8CA69B;
+      padding: 14px 10px 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #CFE0D7;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .nav-item .code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, .08);
+      border-radius: 4px;
+      padding: 2px 5px;
+      color: #AFCABE;
+      min-width: 26px;
+      text-align: center;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, .06);
+      color: #fff;
+    }
+
+    .nav-item.active {
+      background: var(--accent);
+      color: #241207;
+    }
+
+    .nav-item.active .code {
+      background: rgba(0, 0, 0, .15);
+      color: #241207;
+    }
+
+    #sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .user-chip img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+    }
+
+    .user-chip .who {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      overflow: hidden;
+    }
+
+    .user-chip .who b {
+      font-size: 12.5px;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-chip .who small {
+      font-size: 11px;
+      color: #9DB6AC;
+    }
+
+    .signout {
+      margin-top: 8px;
+      width: 100%;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, .15);
+      color: #CFE0D7;
+      border-radius: 8px;
+      padding: 7px;
+      font-size: 12px;
+    }
+
+    .signout:hover {
+      border-color: var(--danger);
+      color: #F3B7B0;
+    }
+
+    #main {
+      padding: 26px 32px 60px;
+      min-width: 0;
+    }
+
+    #topbar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    #topbar h1 {
+      font-size: 22px;
+      margin: 0;
+    }
+
+    #topbar .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .scope-note {
+      font-size: 12px;
+      color: var(--primary-dark);
+      background: #E1EBE4;
+      border: 1px solid #C6DAC9;
+      padding: 5px 10px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: #EBC3BE;
+    }
+
+    .btn-danger:hover {
+      background: #FBEBE9;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 6px;
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card-pad {
+      padding: 20px;
+    }
+
+    /* Dashboard */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      padding: 16px 18px;
+    }
+
+    .stat-card .lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-card .val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 600;
+    }
+
+    .stat-card .val small {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .dash-cols {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+
+    @media(max-width:900px) {
+      .dash-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 46px;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 13px;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: var(--paper);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 5px;
+    }
+
+    .bar-fill.accent {
+      background: var(--accent);
+    }
+
+    .activity-row {
+      display: flex;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .activity-row:last-child {
+      border: none;
+    }
+
+    .activity-row .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 5px;
+      flex: none;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: #F7F9F7;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 50px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state .big {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .badge.ok {
+      background: #E1EBE4;
+      color: var(--primary-dark);
+    }
+
+    .badge.warn {
+      background: #F5EBD6;
+      color: #7A5A17;
+    }
+
+    .badge.danger {
+      background: #FBEBE9;
+      color: var(--danger);
+    }
+
+    .badge.muted {
+      background: #EDEFEC;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      padding: 8px 12px 8px 30px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      width: 220px;
+      background: #fff;
+    }
+
+    .search-box::before {
+      content: "⌕";
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 34, 29, .45);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 6vh 16px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .overlay.on {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+    }
+
+    .modal-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: 2px solid rgba(47, 93, 80, .3);
+      border-color: var(--primary);
+    }
+
+    .field small.hint {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .modal-foot {
+      padding: 16px 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+    }
+
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastin .2s ease-out;
+    }
+
+    .toast.error {
+      background: var(--danger);
+    }
+
+    @keyframes toastin {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .loading-block {
+      padding: 60px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid var(--line);
+      border-top-color: var(--primary);
+      animation: spin .7s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .access-denied {
+      max-width: 440px;
+      margin: 80px auto;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    .access-denied .card-pad {
+      padding: 32px;
+    }
+
+    @media(max-width:760px) {
+      #app.on {
+        grid-template-columns: 1fr;
+      }
+
+      #sidebar {
+        position: relative;
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        padding: 12px;
+      }
+
+      .brand {
+        padding: 4px 8px;
+        width: 100%;
+      }
+
+      #sidebar-footer {
+        width: 100%;
+        margin-top: 8px;
+        padding-top: 8px;
+      }
+
+      .nav-group-label {
+        display: none;
+      }
+
+      #main {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-mark">TS</div>
+      <h1>Quản lý Tài sản</h1>
+      <p>Đăng nhập bằng tài khoản Google được cấp quyền trên hệ thống để xem và quản lý tài sản của chi nhánh / phòng
+        ban bạn phụ trách.</p>
+      <button class="gbtn" id="btn-signin">
+        <svg width="17" height="17" viewBox="0 0 48 48">
+          <path fill="#EA4335"
+            d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.5 13.2l7.8 6.1C12.2 13.1 17.6 9.5 24 9.5z" />
+          <path fill="#4285F4"
+            d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9C43.9 37.6 46.5 31.6 46.5 24.5z" />
+          <path fill="#FBBC05"
+            d="M10.3 19.3c-.5 1.5-.8 3.1-.8 4.7s.3 3.2.8 4.7l-7.8 6.1C.9 31.6 0 28.1 0 24s.9-7.6 2.5-10.8l7.8 6.1z" />
+          <path fill="#34A853"
+            d="M24 48c6.4 0 11.9-2.1 15.8-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.2 2.3-6.4 0-11.8-3.6-13.7-8.9l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
+        </svg>
+        Đăng nhập với Google
+      </button>
+      <div id="login-error" class="err-box" style="display:none;"></div>
+      <div class="login-note">Chỉ nhân viên đã có trong sheet <span class="mono">NHAN_VIEN</span> mới truy cập được.
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="mark">TS</div><span>Quản lý Tài sản</span>
+      </div>
+      <div id="nav"></div>
+      <div id="sidebar-footer">
+        <div class="user-chip">
+          <img id="user-avatar" src="" alt="">
+          <div class="who"><b id="user-name"></b><small id="user-role"></small></div>
+        </div>
+        <button class="signout" id="btn-signout">Đăng xuất</button>
+      </div>
+    </aside>
+    <main id="main"></main>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modal"></div>
+  </div>
+  <div class="toast-wrap" id="toasts"></div>
+
+  <script>
+
+    const CONFIG = {
+      CLIENT_ID: '265940023262-jas0hjitbd3n6m2d122bh1k872uofk24.apps.googleusercontent.com',
+      SPREADSHEET_ID: '1S8olbMoo1bwoOJUkgDvevuYi_bdnY_R5xLMYSK7CgNY'
+    };
+    const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email';
+    const API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets/' + CONFIG.SPREADSHEET_ID;
+
+    /* ======================= STATE ======================= */
+    let tokenClient = null;
+    let accessToken = null;
+    let DB = {};          // sheetName -> { header:[...], rows:[[...]] }  (rows index i => sheet row i+2)
+    let SHEET_META = {};  // sheetName -> sheetId (gid)
+    let currentUser = null;
+    let isAdmin = false;
+    let route = 'dashboard';
+
+    const SHEET_NAMES = ['CHI_NHANH', 'PHONG_BAN', 'NHAN_VIEN', 'DANH_MUC_TAI_SAN', 'TAI_SAN', 'BAN_GIAO', 'DIEU_CHUYEN', 'BAO_TRI', 'KIEM_KE'];
+
+    /* ======================= MODULES (schema + UI config) ======================= */
+    const MODULES = {
+      DASHBOARD: { label: 'Dashboard', code: 'DB' },
+      TAI_SAN: {
+        sheet: 'TAI_SAN', label: 'Tài sản', code: 'TS', key: 'ID', idType: 'number', adminOnly: false, scope: 'direct', scopeField: 'MaCN',
+        fields: [
+          { key: 'ID', label: 'ID', type: 'auto' },
+          { key: 'MaTS', label: 'Tài sản (danh mục)', type: 'ref', source: 'DANH_MUC_TAI_SAN', valueKey: 'MaTS', labelKey: 'TenTS', required: true },
+          { key: 'MaCN', label: 'Chi nhánh', type: 'ref', source: 'CHI_NHANH', valueKey: 'MaCN', labelKey: 'TenCN', required: true, lockNonAdmin: true },
+          { key: 'MaPB', label: 'Phòng ban', type: 'ref', source: 'PHONG_BAN', valueKey: 'MaPB', labelKey: 'TenPB', required: true },
+          { key: 'MaNV', label: 'Người sử dụng', type: 'ref', source: 'NHAN_VIEN', valueKey: 'MaNV', labelKey: 'HoTen', required: true },
+          { key: 'TinhTrang', label: 'Tình trạng', type: 'fixed', options: ['Đang sử dụng', 'Hoạt động', 'Bảo trì', 'Hỏng', 'Lưu kho', 'Thanh lý'], required: true },
+          { key: 'NgayCap', label: 'Ngày cấp', type: 'date' }
+        ]
+      },
+      BAN_GIAO: {
+        sheet: 'BAN_GIAO', label: 'Bàn giao', code: 'BG', key: 'SoBG', idType: 'code', prefix: 'BG', width: 3, adminOnly: false, scope: 'via-asset',
+        fields: [
+          { key: 'SoBG', label: 'Số biên bản', type: 'auto' },
+          { key: 'MaTS', label: 'Tài sản', type: 'ref', source: 'DANH_MUC_TAI_SAN', valueKey: 'MaTS', labelKey: 'TenTS', required: true },
+          { key: 'Tu', label: 'Từ (nơi / người giao)', type: 'text', required: true },
+          { key: 'Den', label: 'Đến (người nhận)', type: 'ref', source: 'NHAN_VIEN', valueKey: 'MaNV', labelKey: 'HoTen', required: true },
+          { key: 'Ngay', label: 'Ngày', type: 'date', required: true }
+        ]
+      },
+      DIEU_CHUYEN: {
+        sheet: 'DIEU_CHUYEN', label: 'Điều chuyển', code: 'DC', key: 'SoDC', idType: 'code', prefix: 'DC', width: 3, adminOnly: false, scope: 'branch-pair', fromField: 'TuCN', toField: 'DenCN',
+        fields: [
+          { key: 'SoDC', label: 'Số điều chuyển', type: 'auto' },
+          { key: 'MaTS', label: 'Tài sản', type: 'ref', source: 'DANH_MUC_TAI_SAN', valueKey: 'MaTS', labelKey: 'TenTS', required: true },
+          { key: 'TuCN', label: 'Từ chi nhánh', type: 'ref', source: 'CHI_NHANH', valueKey: 'MaCN', labelKey: 'TenCN', required: true },
+          { key: 'DenCN', label: 'Đến chi nhánh', type: 'ref', source: 'CHI_NHANH', valueKey: 'MaCN', labelKey: 'TenCN', required: true },
+          { key: 'Ngay', label: 'Ngày', type: 'date', required: true }
+        ]
+      },
+      BAO_TRI: {
+        sheet: 'BAO_TRI', label: 'Bảo trì', code: 'BT', key: 'SoBT', idType: 'code', prefix: 'BT', width: 3, adminOnly: false, scope: 'via-asset',
+        fields: [
+          { key: 'SoBT', label: 'Số bảo trì', type: 'auto' },
+          { key: 'MaTS', label: 'Tài sản', type: 'ref', source: 'DANH_MUC_TAI_SAN', valueKey: 'MaTS', labelKey: 'TenTS', required: true },
+          { key: 'NoiDung', label: 'Nội dung', type: 'text', required: true },
+          { key: 'ChiPhi', label: 'Chi phí (VNĐ)', type: 'number' },
+          { key: 'Ngay', label: 'Ngày', type: 'date', required: true }
+        ]
+      },
+      KIEM_KE: {
+        sheet: 'KIEM_KE', label: 'Kiểm kê', code: 'KK', key: 'SoKK', idType: 'code', prefix: 'KK', width: 3, adminOnly: false, scope: 'via-asset',
+        fields: [
+          { key: 'SoKK', label: 'Số kiểm kê', type: 'auto' },
+          { key: 'MaTS', label: 'Tài sản', type: 'ref', source: 'DANH_MUC_TAI_SAN', valueKey: 'MaTS', labelKey: 'TenTS', required: true },
+          { key: 'KetQua', label: 'Kết quả', type: 'fixed', options: ['Có', 'Không', 'Hỏng', 'Mất'], required: true },
+          { key: 'Ngay', label: 'Ngày', type: 'date', required: true }
+        ]
+      },
+      DANH_MUC_TAI_SAN: {
+        sheet: 'DANH_MUC_TAI_SAN', label: 'Danh mục TS', code: 'DM', key: 'MaTS', idType: 'code', prefix: 'TS', width: 4, adminOnly: true,
+        fields: [
+          { key: 'MaTS', label: 'Mã TS', type: 'auto' },
+          { key: 'TenTS', label: 'Tên tài sản', type: 'text', required: true },
+          { key: 'LoaiTS', label: 'Loại', type: 'text' },
+          { key: 'HangSX', label: 'Hãng SX', type: 'text' },
+          { key: 'Model', label: 'Model', type: 'text' },
+          { key: 'Serial', label: 'Serial', type: 'text' },
+          { key: 'GiaTri', label: 'Giá trị (VNĐ)', type: 'number' },
+          { key: 'NgayMua', label: 'Ngày mua', type: 'date' },
+          { key: 'BaoHanh', label: 'Bảo hành', type: 'text' },
+          { key: 'NhaCungCap', label: 'Nhà cung cấp', type: 'text' }
+        ]
+      },
+      CHI_NHANH: {
+        sheet: 'CHI_NHANH', label: 'Chi nhánh', code: 'CN', key: 'MaCN', idType: 'code', prefix: 'CN', width: 2, adminOnly: true,
+        fields: [
+          { key: 'MaCN', label: 'Mã chi nhánh', type: 'auto' },
+          { key: 'TenCN', label: 'Tên chi nhánh', type: 'text', required: true },
+          { key: 'DiaChi', label: 'Địa chỉ', type: 'text' }
+        ]
+      },
+      PHONG_BAN: {
+        sheet: 'PHONG_BAN', label: 'Phòng ban', code: 'PB', key: 'MaPB', idType: 'code', prefix: 'PB', width: 2, adminOnly: true,
+        fields: [
+          { key: 'MaPB', label: 'Mã phòng ban', type: 'auto' },
+          { key: 'TenPB', label: 'Tên phòng ban', type: 'text', required: true }
+        ]
+      },
+      NHAN_VIEN: {
+        sheet: 'NHAN_VIEN', label: 'Nhân viên', code: 'NV', key: 'MaNV', idType: 'code', prefix: 'NV', width: 3, adminOnly: true,
+        fields: [
+          { key: 'MaNV', label: 'Mã NV', type: 'auto' },
+          { key: 'HoTen', label: 'Họ tên', type: 'text', required: true },
+          { key: 'MaCN', label: 'Chi nhánh', type: 'ref', source: 'CHI_NHANH', valueKey: 'MaCN', labelKey: 'TenCN', required: true },
+          { key: 'MaPB', label: 'Phòng ban', type: 'ref', source: 'PHONG_BAN', valueKey: 'MaPB', labelKey: 'TenPB', required: true },
+          { key: 'Email', label: 'Email đăng nhập', type: 'text', required: true },
+          { key: 'VaiTro', label: 'Vai trò', type: 'fixed', options: ['NhanVien', 'Admin'] }
+        ]
+      }
+    };
+    const NAV_ORDER = ['DASHBOARD', 'TAI_SAN', 'BAN_GIAO', 'DIEU_CHUYEN', 'BAO_TRI', 'KIEM_KE', 'DANH_MUC_TAI_SAN', 'CHI_NHANH', 'PHONG_BAN', 'NHAN_VIEN'];
+
+    /* ======================= UTIL ======================= */
+    function $(sel, root) { return (root || document).querySelector(sel); }
+    function el(tag, attrs, children) {
+      const e = document.createElement(tag);
+      if (attrs) for (const k in attrs) {
+        if (k === 'html') e.innerHTML = attrs[k];
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+        else e.setAttribute(k, attrs[k]);
+      }
+      (children || []).forEach(c => { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+      return e;
+    }
+    function toast(msg, isError) {
+      const t = el('div', { class: 'toast' + (isError ? ' error' : '') }, [msg]);
+      $('#toasts').appendChild(t);
+      setTimeout(() => t.remove(), 4200);
+    }
+    function fmtVND(n) {
+      n = Number(n) || 0;
+      return n.toLocaleString('vi-VN') + ' đ';
+    }
+    function serialToISO(v) {
+      if (v === undefined || v === null || v === '') return '';
+      if (typeof v === 'number') {
+        const ms = (v - 25569) * 86400 * 1000;
+        const d = new Date(ms);
+        return d.toISOString().slice(0, 10);
+      }
+      // already a string date, try to normalize
+      const d = new Date(v);
+      if (!isNaN(d)) return d.toISOString().slice(0, 10);
+      return String(v);
+    }
+    function isoToDisplay(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      if (!y || !m || !d) return iso;
+      return `${d}/${m}/${y}`;
+    }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    /* ======================= AUTH ======================= */
+    window.addEventListener('load', () => {
+      $('#btn-signin').addEventListener('click', doSignIn);
+      $('#btn-signout').addEventListener('click', doSignOut);
+      $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeModal(); });
+      initTokenClientWhenReady();
+    });
+    function initTokenClientWhenReady() {
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CONFIG.CLIENT_ID,
+          scope: SCOPES,
+          callback: onTokenResponse
+        });
+      } else {
+        setTimeout(initTokenClientWhenReady, 200);
+      }
+    }
+    function doSignIn() {
+      showLoginError('');
+      if (!tokenClient) { showLoginError('Đang tải Google Identity Services, thử lại sau 1 giây.'); return; }
+      if (CONFIG.CLIENT_ID.indexOf('YOUR_CLIENT_ID') === 0) {
+        showLoginError('Chưa cấu hình CLIENT_ID trong CONFIG ở đầu file.'); return;
+      }
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+    function doSignOut() {
+      if (accessToken) { google.accounts.oauth2.revoke(accessToken, () => { }); }
+      accessToken = null; currentUser = null; isAdmin = false; DB = {};
+      $('#app').classList.remove('on');
+      $('#login-screen').style.display = 'flex';
+    }
+    async function onTokenResponse(resp) {
+      if (resp.error) { showLoginError('Đăng nhập thất bại: ' + resp.error); return; }
+      accessToken = resp.access_token;
+      try {
+        await bootstrapApp();
+      } catch (err) {
+        console.error(err);
+        showLoginError('Có lỗi khi tải dữ liệu: ' + (err.message || err));
+      }
+    }
+    function showLoginError(msg) {
+      const box = $('#login-error');
+      if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
+      box.style.display = 'block'; box.textContent = msg;
+    }
+
+    /* ======================= SHEETS API LAYER ======================= */
+    async function api(path, opts) {
+      opts = opts || {};
+      const res = await fetch(API_BASE + path, {
+        method: opts.method || 'GET',
+        headers: Object.assign({ 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json' }, opts.headers || {}),
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        throw new Error('API ' + res.status + ': ' + t.slice(0, 200));
+      }
+      return res.json();
+    }
+    async function loadMeta() {
+      const data = await api('?fields=sheets.properties');
+      data.sheets.forEach(s => { SHEET_META[s.properties.title] = s.properties.sheetId; });
+    }
+    async function loadSheet(name) {
+      const data = await api('/values/' + encodeURIComponent(name) + '!A1:Z2000?valueRenderOption=UNFORMATTED_VALUE');
+      const values = data.values || [];
+      const header = values[0] || [];
+      const rows = values.slice(1).filter(r => r.some(c => c !== undefined && c !== ''));
+      DB[name] = { header, rows };
+    }
+    async function loadAllSheets() {
+      await Promise.all(SHEET_NAMES.map(loadSheet));
+    }
+    async function ensureNhanVienRoleColumn() {
+      const nv = DB['NHAN_VIEN'];
+      if (nv.header.length < 6 || (nv.header[5] || '').trim() === '') {
+        await api('/values/NHAN_VIEN!F1?valueInputOption=RAW', { method: 'PUT', body: { values: [['VaiTro']] } });
+        nv.header[5] = 'VaiTro';
+      }
+    }
+    function rowToObj(mod, arr, idx) {
+      const obj = { __row: idx + 2 }; // absolute sheet row (1-based, header=row1)
+      mod.fields.forEach((f, i) => { obj[f.key] = arr[i]; });
+      return obj;
+    }
+    function objToArr(mod, obj) {
+      return mod.fields.map(f => {
+        let v = obj[f.key];
+        if (v === undefined || v === null) return '';
+        if (f.type === 'date') return v; // ISO string, USER_ENTERED parses it
+        return v;
+      });
+    }
+    async function appendRow(mod, obj) {
+      const arr = objToArr(mod, obj);
+      await api('/values/' + encodeURIComponent(mod.sheet) + '!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {
+        method: 'POST', body: { values: [arr] }
+      });
+      await loadSheet(mod.sheet);
+    }
+    async function updateRow(mod, obj) {
+      const arr = objToArr(mod, obj);
+      const lastCol = String.fromCharCode(64 + mod.fields.length);
+      await api('/values/' + encodeURIComponent(mod.sheet) + '!A' + obj.__row + ':' + lastCol + obj.__row + '?valueInputOption=USER_ENTERED', {
+        method: 'PUT', body: { values: [arr] }
+      });
+      await loadSheet(mod.sheet);
+    }
+    async function deleteRow(mod, rowNum) {
+      const sheetId = SHEET_META[mod.sheet];
+      await api(':batchUpdate', {
+        method: 'POST', body: {
+          requests: [{ deleteDimension: { range: { sheetId: sheetId, dimension: 'ROWS', startIndex: rowNum - 1, endIndex: rowNum } } }]
+        }
+      });
+      await loadSheet(mod.sheet);
+    }
+    function nextCode(mod) {
+      const rows = DB[mod.sheet].rows;
+      let max = 0;
+      rows.forEach(r => {
+        const v = String(r[0] || '');
+        const m = v.match(new RegExp('^' + mod.prefix + '(\\d+)$'));
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+      return mod.prefix + String(max + 1).padStart(mod.width, '0');
+    }
+    function nextNumericId(mod) {
+      const rows = DB[mod.sheet].rows;
+      let max = 0;
+      rows.forEach(r => { const n = Number(r[0]) || 0; if (n > max) max = n; });
+      return max + 1;
+    }
+
+    /* ======================= BOOTSTRAP ======================= */
+    async function bootstrapApp() {
+      $('#login-screen').style.display = 'none';
+      $('#app').classList.add('on');
+      $('#main').innerHTML = '<div class="loading-block"><div class="spinner"></div>Đang tải dữ liệu từ Google Sheet…</div>';
+
+      const profile = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + accessToken } }).then(r => r.json());
+
+      await loadMeta();
+      await loadAllSheets();
+      await ensureNhanVienRoleColumn();
+
+      const email = (profile.email || '').trim().toLowerCase();
+      const nvMod = MODULES.NHAN_VIEN;
+      const match = DB.NHAN_VIEN.rows.find(r => String(r[4] || '').trim().toLowerCase() === email);
+
+      if (!match) {
+        renderAccessDenied(profile);
+        return;
+      }
+      const obj = rowToObj(nvMod, match, DB.NHAN_VIEN.rows.indexOf(match));
+      currentUser = obj;
+      currentUser.picture = profile.picture;
+      currentUser.googleEmail = profile.email;
+      isAdmin = String(obj.VaiTro || '').trim().toLowerCase() === 'admin';
+
+      $('#user-avatar').src = profile.picture || '';
+      $('#user-name').textContent = obj.HoTen || profile.name || profile.email;
+      $('#user-role').textContent = isAdmin ? 'Quản trị viên · Toàn hệ thống' : ('Nhân viên · ' + branchName(obj.MaCN));
+
+      renderNav();
+      navigate('DASHBOARD');
+    }
+    function renderAccessDenied(profile) {
+      $('#main').innerHTML = '';
+      $('#nav').innerHTML = '';
+      $('#main').appendChild(el('div', { class: 'access-denied' }, [
+        el('div', { class: 'card' }, [
+          el('div', { class: 'card-pad' }, [
+            el('h2', {}, ['Chưa có quyền truy cập']),
+            el('p', { style: 'color:var(--muted);font-size:14px;line-height:1.6;' }, [
+              `Tài khoản ${profile.email} chưa có trong danh sách nhân viên (sheet NHAN_VIEN). Liên hệ quản trị viên để được thêm vào hệ thống.`
+            ]),
+            el('button', { class: 'btn btn-ghost', style: 'margin-top:14px;', onclick: doSignOut }, ['Đăng xuất'])
+          ])
+        ])
+      ]));
+    }
+
+    /* ======================= NAV & ROUTING ======================= */
+    function visibleModules() {
+      return NAV_ORDER.filter(k => {
+        const m = MODULES[k];
+        if (k === 'DASHBOARD') return true;
+        if (m.adminOnly) return true; // visible to all (read-only for non-admin), edit locked in UI
+        return true;
+      });
+    }
+    function renderNav() {
+      const nav = $('#nav');
+      nav.innerHTML = '';
+      let lastGroup = null;
+      visibleModules().forEach(k => {
+        const m = MODULES[k];
+        const group = k === 'DASHBOARD' ? '' : (['TAI_SAN', 'BAN_GIAO', 'DIEU_CHUYEN', 'BAO_TRI', 'KIEM_KE'].includes(k) ? 'Nghiệp vụ' : 'Danh mục hệ thống');
+        if (group && group !== lastGroup) { nav.appendChild(el('div', { class: 'nav-group-label' }, [group])); lastGroup = group; }
+        const item = el('a', { class: 'nav-item' + (route === k ? ' active' : ''), href: '#', onclick: (e) => { e.preventDefault(); navigate(k); } }, [
+          el('span', { class: 'code' }, [m.code]), el('span', {}, [m.label])
+        ]);
+        item.dataset.key = k;
+        nav.appendChild(item);
+      });
+    }
+    function navigate(key) {
+      route = key;
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.key === key));
+      if (key === 'DASHBOARD') renderDashboard();
+      else renderModulePage(key);
+    }
+
+    /* ======================= SCOPE / PERMISSIONS ======================= */
+    function branchName(code) {
+      const r = DB.CHI_NHANH ? DB.CHI_NHANH.rows.find(r => r[0] === code) : null;
+      return r ? r[1] : code;
+    }
+    function assetBranchByCatalogCode(maTS) {
+      const r = DB.TAI_SAN.rows.find(r => r[1] === maTS); // TAI_SAN.MaTS is field index 1
+      return r ? r[2] : null; // MaCN is field index 2
+    }
+    function inScope(mod, obj) {
+      if (isAdmin || !mod.scope) return true;
+      if (mod.scope === 'direct') return obj[mod.scopeField] === currentUser.MaCN;
+      if (mod.scope === 'via-asset') {
+        const b = assetBranchByCatalogCode(obj.MaTS);
+        return b === currentUser.MaCN;
+      }
+      if (mod.scope === 'branch-pair') return obj[mod.fromField] === currentUser.MaCN || obj[mod.toField] === currentUser.MaCN;
+      return true;
+    }
+    function canWrite(mod) {
+      if (isAdmin) return true;
+      if (mod.adminOnly) return false;
+      return true;
+    }
+
+    /* ======================= LOOKUPS ======================= */
+    function refLabel(field, value) {
+      if (!value && value !== 0) return '—';
+      const srcMod = MODULES[field.source];
+      const rows = DB[field.source] ? DB[field.source].rows : [];
+      const vi = srcMod.fields.findIndex(f => f.key === field.valueKey);
+      const li = srcMod.fields.findIndex(f => f.key === field.labelKey);
+      const r = rows.find(r => r[vi] === value);
+      return r ? r[li] : value;
+    }
+    function refOptions(field, restrictToBranch) {
+      const srcMod = MODULES[field.source];
+      let rows = DB[field.source] ? DB[field.source].rows.slice() : [];
+      if (restrictToBranch && field.source === 'NHAN_VIEN') {
+        const ci = srcMod.fields.findIndex(f => f.key === 'MaCN');
+        rows = rows.filter(r => r[ci] === restrictToBranch);
+      }
+      const vi = srcMod.fields.findIndex(f => f.key === field.valueKey);
+      const li = srcMod.fields.findIndex(f => f.key === field.labelKey);
+      return rows.map(r => ({ value: r[vi], label: r[li] }));
+    }
+
+    /* ======================= DASHBOARD ======================= */
+    function renderDashboard() {
+      const main = $('#main'); main.innerHTML = '';
+      const tsMod = MODULES.TAI_SAN;
+      let assets = DB.TAI_SAN.rows.map((r, i) => rowToObj(tsMod, r, i)).filter(o => inScope(tsMod, o));
+
+      const catalog = {}; DB.DANH_MUC_TAI_SAN.rows.forEach(r => { catalog[r[0]] = { name: r[1], value: Number(r[6]) || 0 }; });
+      const totalValue = assets.reduce((s, a) => s + (catalog[a.MaTS] ? catalog[a.MaTS].value : 0), 0);
+
+      const statusCounts = {};
+      assets.forEach(a => { const s = a.TinhTrang || '—'; statusCounts[s] = (statusCounts[s] || 0) + 1; });
+
+      const branchCounts = {};
+      assets.forEach(a => { const b = branchName(a.MaCN); branchCounts[b] = (branchCounts[b] || 0) + 1; });
+
+      const btMod = MODULES.BAO_TRI;
+      let btRows = DB.BAO_TRI.rows.map((r, i) => rowToObj(btMod, r, i)).filter(o => inScope(btMod, o));
+      const thisYear = new Date().getFullYear();
+      const maintCost = btRows.filter(b => { const d = serialToISO(b.Ngay); return d && d.slice(0, 4) == String(thisYear); })
+        .reduce((s, b) => s + (Number(b.ChiPhi) || 0), 0);
+
+      main.appendChild(el('div', { id: 'topbar' }, [
+        el('div', {}, [
+          el('h1', {}, ['Dashboard']),
+          el('div', { class: 'sub' }, [isAdmin ? 'Toàn hệ thống — tất cả chi nhánh' : ('Chi nhánh của bạn: ' + branchName(currentUser.MaCN))])
+        ])
+      ]));
+
+      const stats = el('div', { class: 'stat-grid' }, [
+        statCard('Tổng số tài sản', assets.length, ''),
+        statCard('Tổng giá trị', fmtVND(totalValue).replace(' đ', ''), 'đ'),
+        statCard('Chi phí bảo trì ' + thisYear, fmtVND(maintCost).replace(' đ', ''), 'đ'),
+        statCard('Loại tình trạng', Object.keys(statusCounts).length, 'trạng thái')
+      ]);
+      main.appendChild(stats);
+
+      const cols = el('div', { class: 'dash-cols' });
+      const leftCard = el('div', { class: 'card card-pad' }, [el('h3', { style: 'margin-top:0;font-size:15px;' }, ['Theo tình trạng'])]);
+      const maxStatus = Math.max(1, ...Object.values(statusCounts));
+      Object.entries(statusCounts).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+        leftCard.appendChild(el('div', { class: 'bar-row' }, [
+          el('span', {}, [k]),
+          el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill', style: 'width:' + (v / maxStatus * 100) + '%' })]),
+          el('span', { class: 'mono', style: 'text-align:right;color:var(--muted);' }, [String(v)])
+        ]));
+      });
+      if (!Object.keys(statusCounts).length) leftCard.appendChild(emptyRow('Chưa có dữ liệu tài sản.'));
+
+      const rightCard = el('div', { class: 'card card-pad' }, [el('h3', { style: 'margin-top:0;font-size:15px;' }, [isAdmin ? 'Theo chi nhánh' : 'Theo phòng ban'])]);
+      let groupCounts = branchCounts;
+      if (!isAdmin) {
+        groupCounts = {};
+        const pbMod = MODULES.PHONG_BAN;
+        assets.forEach(a => {
+          const pbRow = DB.PHONG_BAN.rows.find(r => r[0] === a.MaPB);
+          const label = pbRow ? pbRow[1] : a.MaPB;
+          groupCounts[label] = (groupCounts[label] || 0) + 1;
+        });
+      }
+      const maxG = Math.max(1, ...Object.values(groupCounts));
+      Object.entries(groupCounts).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+        rightCard.appendChild(el('div', { class: 'bar-row' }, [
+          el('span', {}, [k]),
+          el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill accent', style: 'width:' + (v / maxG * 100) + '%' })]),
+          el('span', { class: 'mono', style: 'text-align:right;color:var(--muted);' }, [String(v)])
+        ]));
+      });
+      if (!Object.keys(groupCounts).length) rightCard.appendChild(emptyRow('Chưa có dữ liệu.'));
+
+      cols.appendChild(leftCard); cols.appendChild(rightCard);
+      main.appendChild(cols);
+
+      // Recent activity: combine BAN_GIAO + DIEU_CHUYEN + BAO_TRI + KIEM_KE
+      const activityCard = el('div', { class: 'card card-pad', style: 'margin-top:16px;' }, [el('h3', { style: 'margin-top:0;font-size:15px;' }, ['Hoạt động gần đây'])]);
+      let acts = [];
+      ['BAN_GIAO', 'DIEU_CHUYEN', 'BAO_TRI', 'KIEM_KE'].forEach(k => {
+        const mod = MODULES[k];
+        DB[k].rows.forEach((r, i) => {
+          const o = rowToObj(mod, r, i);
+          if (!inScope(mod, o)) return;
+          let text = '';
+          if (k === 'BAN_GIAO') text = `Bàn giao ${o.MaTS} từ "${o.Tu}" → ${refLabel(mod.fields[3], o.Den)}`;
+          if (k === 'DIEU_CHUYEN') text = `Điều chuyển ${o.MaTS}: ${branchName(o.TuCN)} → ${branchName(o.DenCN)}`;
+          if (k === 'BAO_TRI') text = `Bảo trì ${o.MaTS}: ${o.NoiDung} (${fmtVND(o.ChiPhi)})`;
+          if (k === 'KIEM_KE') text = `Kiểm kê ${o.MaTS}: kết quả "${o.KetQua}"`;
+          acts.push({ date: serialToISO(o.Ngay), text });
+        });
+      });
+      acts.sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8).forEach(a => {
+        activityCard.appendChild(el('div', { class: 'activity-row' }, [
+          el('span', { class: 'dot' }),
+          el('div', {}, [el('div', {}, [a.text]), el('div', { style: 'color:var(--muted);font-size:11.5px;margin-top:2px;' }, [isoToDisplay(a.date)])])
+        ]));
+      });
+      if (!acts.length) activityCard.appendChild(emptyRow('Chưa có hoạt động nào.'));
+      main.appendChild(activityCard);
+    }
+    function statCard(label, val, suffix) {
+      return el('div', { class: 'card stat-card' }, [
+        el('div', { class: 'lbl' }, [label]),
+        el('div', { class: 'val' }, [val, suffix ? el('small', {}, [' ' + suffix]) : null])
+      ]);
+    }
+    function emptyRow(text) { return el('div', { style: 'color:var(--muted);font-size:13px;padding:10px 0;' }, [text]); }
+
+    /* ======================= GENERIC MODULE LIST PAGE ======================= */
+    let searchTerm = '';
+    function renderModulePage(key) {
+      searchTerm = '';
+      const mod = MODULES[key];
+      const main = $('#main'); main.innerHTML = '';
+
+      main.appendChild(el('div', { id: 'topbar' }, [
+        el('div', {}, [
+          el('h1', {}, [mod.label]),
+          el('div', { class: 'sub' }, [
+            mod.adminOnly && !isAdmin ? 'Chỉ xem — cần quyền quản trị để chỉnh sửa' :
+              (mod.scope && !isAdmin ? 'Đang lọc theo phạm vi của bạn' : 'Toàn bộ dữ liệu')
+          ])
+        ]),
+        canWrite(mod) ? el('button', { class: 'btn btn-primary', onclick: () => openForm(key, null) }, ['+ Thêm mới']) : null
+      ]));
+
+      const toolbar = el('div', { class: 'toolbar' }, [
+        el('div', { class: 'search-box' }, [el('input', { placeholder: 'Tìm kiếm…', oninput: (e) => { searchTerm = e.target.value.toLowerCase(); renderTable(key); } })]),
+        !isAdmin && mod.scope ? el('span', { class: 'scope-note' }, ['🔒 Phạm vi: ' + branchName(currentUser.MaCN)]) : null
+      ]);
+      main.appendChild(toolbar);
+
+      const tableHolder = el('div', { id: 'table-holder' });
+      main.appendChild(tableHolder);
+      renderTable(key);
+    }
+    function getScopedRows(key) {
+      const mod = MODULES[key];
+      return DB[mod.sheet].rows.map((r, i) => rowToObj(mod, r, i)).filter(o => inScope(mod, o));
+    }
+    function renderTable(key) {
+      const mod = MODULES[key];
+      const holder = $('#table-holder');
+      if (!holder) return;
+      holder.innerHTML = '';
+      let rows = getScopedRows(key);
+      if (searchTerm) {
+        rows = rows.filter(o => mod.fields.some(f => String(o[f.key] ?? '').toLowerCase().includes(searchTerm)));
+      }
+      rows.sort((a, b) => String(b[mod.key]).localeCompare(String(a[mod.key]), undefined, { numeric: true }));
+
+      const card = el('div', { class: 'card' });
+      if (!rows.length) {
+        card.appendChild(el('div', { class: 'empty-state' }, [
+          el('div', { class: 'big' }, ['Chưa có dữ liệu']),
+          el('div', {}, ['Nhấn "Thêm mới" để tạo bản ghi đầu tiên.'])
+        ]));
+        holder.appendChild(card);
+        return;
+      }
+      const wrap = el('div', { class: 'table-wrap' });
+      const table = el('table');
+      const thead = el('thead', {}, [el('tr', {}, [
+        ...mod.fields.map(f => el('th', {}, [f.label])),
+        canWrite(mod) ? el('th', {}, ['']) : null
+      ])]);
+      table.appendChild(thead);
+      const tbody = el('tbody');
+      rows.forEach(o => {
+        const tds = mod.fields.map(f => el('td', {}, [renderCellValue(f, o)]));
+        if (canWrite(mod)) {
+          tds.push(el('td', {}, [el('div', { class: 'actions-cell' }, [
+            el('button', { class: 'btn btn-ghost btn-sm', onclick: () => openForm(key, o) }, ['Sửa']),
+            el('button', { class: 'btn btn-danger btn-sm', onclick: () => confirmDelete(key, o) }, ['Xoá'])
+          ])]));
+        }
+        tbody.appendChild(el('tr', {}, tds));
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      card.appendChild(wrap);
+      holder.appendChild(card);
+    }
+    function renderCellValue(f, o) {
+      const v = o[f.key];
+      if (f.type === 'ref') {
+        const span = document.createElement('span');
+        span.className = 'tag ghost'; span.textContent = refLabel(f, v);
+        return span;
+      }
+      if (f.type === 'auto') {
+        const span = document.createElement('span'); span.className = 'tag'; span.textContent = String(v ?? ''); return span;
+      }
+      if (f.type === 'date') { return document.createTextNode(isoToDisplay(serialToISO(v))); }
+      if (f.key === 'GiaTri' || f.key === 'ChiPhi') { return document.createTextNode(v ? fmtVND(v) : '—'); }
+      if (f.key === 'TinhTrang' || f.key === 'KetQua') {
+        const span = document.createElement('span');
+        const map = { 'Đang sử dụng': 'ok', 'Hoạt động': 'ok', 'Có': 'ok', 'Bảo trì': 'warn', 'Lưu kho': 'muted', 'Hỏng': 'danger', 'Mất': 'danger', 'Không': 'danger', 'Thanh lý': 'muted' };
+        span.className = 'badge ' + (map[v] || 'muted'); span.textContent = v || '—'; return span;
+      }
+      return document.createTextNode(v === undefined || v === '' ? '—' : String(v));
+    }
+
+    /* ======================= FORM MODAL ======================= */
+    function openForm(key, existing) {
+      const mod = MODULES[key];
+      const isEdit = !!existing;
+      const overlay = $('#overlay'); const modal = $('#modal');
+      modal.innerHTML = '';
+      modal.appendChild(el('div', { class: 'modal-head' }, [
+        el('h3', {}, [(isEdit ? 'Sửa: ' : 'Thêm mới: ') + mod.label]),
+        el('button', { class: 'modal-close', onclick: closeModal }, ['×'])
+      ]));
+      const body = el('div', { class: 'modal-body' });
+      const values = existing ? Object.assign({}, existing) : {};
+
+      mod.fields.forEach(f => {
+        if (f.type === 'auto') return; // shown as generated, not editable
+        const field = el('div', { class: 'field' });
+        field.appendChild(el('label', {}, [f.label + (f.required ? ' *' : '')]));
+        let input;
+        if (f.type === 'ref') {
+          const restrictBranch = (!isAdmin && f.lockNonAdmin) ? currentUser.MaCN : (!isAdmin && f.source === 'NHAN_VIEN' && key === 'TAI_SAN' ? currentUser.MaCN : null);
+          input = el('select', {});
+          input.appendChild(el('option', { value: '' }, ['— Chọn —']));
+          refOptions(f, restrictBranch).forEach(o => {
+            const opt = el('option', { value: o.value }, [o.label + ' (' + o.value + ')']);
+            if (values[f.key] === o.value) opt.setAttribute('selected', 'selected');
+            input.appendChild(opt);
+          });
+          if (f.lockNonAdmin && !isAdmin) {
+            input.value = currentUser.MaCN; input.setAttribute('disabled', 'disabled');
+            values[f.key] = currentUser.MaCN;
+          }
+        } else if (f.type === 'fixed') {
+          input = el('select', {});
+          f.options.forEach(o => {
+            const opt = el('option', { value: o }, [o]);
+            if (values[f.key] === o) opt.setAttribute('selected', 'selected');
+            input.appendChild(opt);
+          });
+        } else if (f.type === 'date') {
+          input = el('input', { type: 'date', value: values[f.key] ? serialToISO(values[f.key]) : todayISO() });
+        } else if (f.type === 'number') {
+          input = el('input', { type: 'number', value: values[f.key] ?? '' });
+        } else {
+          input = el('input', { type: 'text', value: values[f.key] ?? '' });
+        }
+        input.dataset.key = f.key;
+        input.dataset.type = f.type;
+        field.appendChild(input);
+        body.appendChild(field);
+      });
+      modal.appendChild(body);
+
+      const foot = el('div', { class: 'modal-foot' }, [
+        el('button', { class: 'btn btn-ghost', onclick: closeModal }, ['Huỷ']),
+        el('button', { class: 'btn btn-primary', onclick: () => saveForm(key, existing, modal) }, [isEdit ? 'Lưu thay đổi' : 'Tạo mới'])
+      ]);
+      modal.appendChild(foot);
+      overlay.classList.add('on');
+    }
+    function closeModal() { $('#overlay').classList.remove('on'); }
+    async function saveForm(key, existing, modal) {
+      const mod = MODULES[key];
+      const inputs = modal.querySelectorAll('[data-key]');
+      const obj = existing ? Object.assign({}, existing) : {};
+      let missing = [];
+      inputs.forEach(inp => {
+        const f = mod.fields.find(f => f.key === inp.dataset.key);
+        let v = inp.value;
+        if (inp.disabled) v = inp.value; // still read locked value
+        if (f.required && !v) { missing.push(f.label); }
+        obj[f.key] = v;
+      });
+      if (missing.length) { toast('Thiếu thông tin bắt buộc: ' + missing.join(', '), true); return; }
+
+      const btn = modal.querySelector('.btn-primary');
+      btn.disabled = true; btn.textContent = 'Đang lưu…';
+      try {
+        if (existing) {
+          await updateRow(mod, obj);
+          toast('Đã cập nhật ' + mod.label.toLowerCase() + '.');
+        } else {
+          obj[mod.key] = mod.idType === 'code' ? nextCode(mod) : nextNumericId(mod);
+          await appendRow(mod, obj);
+          toast('Đã thêm ' + mod.label.toLowerCase() + ' mới.');
+        }
+        closeModal();
+        renderTable(key);
+        if (route === 'DASHBOARD') renderDashboard();
+      } catch (err) {
+        console.error(err);
+        toast('Lỗi khi lưu: ' + err.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = existing ? 'Lưu thay đổi' : 'Tạo mới';
+      }
+    }
+    function confirmDelete(key, obj) {
+      const mod = MODULES[key];
+      const overlay = $('#overlay'); const modal = $('#modal');
+      modal.innerHTML = '';
+      modal.appendChild(el('div', { class: 'modal-head' }, [el('h3', {}, ['Xoá bản ghi?']), el('button', { class: 'modal-close', onclick: closeModal }, ['×'])]));
+      modal.appendChild(el('div', { class: 'modal-body' }, [
+        el('p', { style: 'margin:0;color:var(--muted);font-size:14px;' }, [`Bản ghi "${obj[mod.key]}" sẽ bị xoá vĩnh viễn khỏi Google Sheet. Hành động này không thể hoàn tác.`])
+      ]));
+      modal.appendChild(el('div', { class: 'modal-foot' }, [
+        el('button', { class: 'btn btn-ghost', onclick: closeModal }, ['Huỷ']),
+        el('button', {
+          class: 'btn btn-danger', style: 'background:var(--danger);color:#fff;', onclick: async () => {
+            try {
+              await deleteRow(mod, obj.__row);
+              toast('Đã xoá.');
+              closeModal();
+              renderTable(key);
+              if (route === 'DASHBOARD') renderDashboard();
+            } catch (err) { toast('Lỗi khi xoá: ' + err.message, true); }
+          }
+        }, ['Xoá vĩnh viễn'])
+      ]));
+      overlay.classList.add('on');
+    }
+  </script>
+</body>
+
+</html>
